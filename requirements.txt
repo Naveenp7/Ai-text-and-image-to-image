@@ -1,0 +1,12 @@
+flask==2.3.3
+diffusers==0.21.4
+transformers==4.33.2
+torch==2.0.1
+pillow==10.0.1
+numpy==1.25.2
+accelerate==0.32.1
+flask-cors==4.0.0
+python-dotenv==1.0.0
+werkzeug==2.3.7
+huggingface-hub==0.23.0
+safetensors==0.3.3

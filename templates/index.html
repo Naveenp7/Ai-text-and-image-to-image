@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Image Generator</title>
+    <!-- TailwindCSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Custom styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <header class="mb-8">
+            <h1 class="text-4xl font-bold text-center text-purple-800">AI Image Generator</h1>
+            <p class="text-center text-gray-600 mt-2">Create stunning images from text descriptions</p>
+        </header>
+
+        <!-- Main content -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left column: Controls -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <!-- Mode selector -->
+                <div class="mb-6">
+                    <h2 class="text-xl font-semibold mb-3">Generation Mode</h2>
+                    <div class="flex space-x-2">
+                        <button id="text2img-btn" class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 active-mode">Text to Image</button>
+                        <button id="img2img-btn" class="flex-1 bg-gray-200 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-300">Image to Image</button>
+                        <button id="inpaint-btn" class="flex-1 bg-gray-200 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-300">Inpainting</button>
+                    </div>
+                </div>
+
+                <!-- Text prompt -->
+                <div class="mb-6">
+                    <label for="prompt" class="block text-sm font-medium text-gray-700 mb-1">Text Prompt</label>
+                    <textarea id="prompt" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Describe the image you want to generate..."></textarea>
+                </div>
+
+                <!-- Negative prompt -->
+                <div class="mb-6">
+                    <label for="negative-prompt" class="block text-sm font-medium text-gray-700 mb-1">Negative Prompt (what to avoid)</label>
+                    <textarea id="negative-prompt" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="blurry, distorted, low quality..."></textarea>
+                </div>
+
+                <!-- Image upload (hidden by default) -->
+                <div id="image-upload-container" class="mb-6 hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Upload Image</label>
+                    <div class="border-2 border-dashed border-gray-300 rounded-md p-4 text-center">
+                        <input type="file" id="image-upload" class="hidden" accept=".png,.jpg,.jpeg">
+                        <label for="image-upload" class="cursor-pointer">
+                            <div id="preview-container" class="hidden mb-3 flex justify-center">
+                                <img id="image-preview" class="max-h-48 max-w-full">
+                            </div>
+                            <span id="upload-prompt" class="text-gray-500">Click to upload or drag and drop</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Canvas for inpainting (hidden by default) -->
+                <div id="inpaint-container" class="mb-6 hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Paint Mask</label>
+                    <div class="border border-gray-300 rounded-md p-2">
+                        <div class="flex justify-between mb-2">
+                            <div>
+                                <button id="brush-btn" class="bg-purple-600 text-white py-1 px-3 rounded-md text-sm">Brush</button>
+                                <button id="eraser-btn" class="bg-gray-200 text-gray-700 py-1 px-3 rounded-md text-sm">Eraser</button>
+                            </div>
+                            <button id="clear-mask-btn" class="bg-red-500 text-white py-1 px-3 rounded-md text-sm">Clear</button>
+                        </div>
+                        <div class="relative">
+                            <canvas id="inpaint-canvas" class="w-full border border-gray-200 rounded" height="256" width="512"></canvas>
+                            <canvas id="mask-canvas" class="absolute top-0 left-0 w-full" height="256" width="512"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div class="mb-6">
+                    <h2 class="text-xl font-semibold mb-3">Settings</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Width -->
+                        <div>
+                            <label for="width" class="block text-sm font-medium text-gray-700 mb-1">Width</label>
+                            <div class="flex items-center">
+                                <input type="range" id="width" min="256" max="1024" step="64" value="512" class="w-full mr-2">
+                                <span id="width-value" class="text-sm font-medium text-gray-900 min-w-[40px]">512</span>
+                            </div>
+                        </div>
+
+                        <!-- Height -->
+                        <div>
+                            <label for="height" class="block text-sm font-medium text-gray-700 mb-1">Height</label>
+                            <div class="flex items-center">
+                                <input type="range" id="height" min="256" max="1024" step="64" value="512" class="w-full mr-2">
+                                <span id="height-value" class="text-sm font-medium text-gray-900 min-w-[40px]">512</span>
+                            </div>
+                        </div>
+
+                        <!-- Steps -->
+                        <div>
+                            <label for="steps" class="block text-sm font-medium text-gray-700 mb-1">Steps</label>
+                            <div class="flex items-center">
+                                <input type="range" id="steps" min="10" max="50" step="1" value="30" class="w-full mr-2">
+                                <span id="steps-value" class="text-sm font-medium text-gray-900 min-w-[40px]">30</span>
+                            </div>
+                        </div>
+
+                        <!-- Guidance Scale -->
+                        <div>
+                            <label for="guidance" class="block text-sm font-medium text-gray-700 mb-1">Guidance Scale</label>
+                            <div class="flex items-center">
+                                <input type="range" id="guidance" min="1" max="20" step="0.5" value="7.5" class="w-full mr-2">
+                                <span id="guidance-value" class="text-sm font-medium text-gray-900 min-w-[40px]">7.5</span>
+                            </div>
+                        </div>
+
+                        <!-- Strength (for img2img) -->
+                        <div id="strength-container" class="hidden">
+                            <label for="strength" class="block text-sm font-medium text-gray-700 mb-1">Strength</label>
+                            <div class="flex items-center">
+                                <input type="range" id="strength" min="0.1" max="1" step="0.05" value="0.75" class="w-full mr-2">
+                                <span id="strength-value" class="text-sm font-medium text-gray-900 min-w-[40px]">0.75</span>
+                            </div>
+                        </div>
+
+                        <!-- Seed -->
+                        <div>
+                            <label for="seed" class="block text-sm font-medium text-gray-700 mb-1">Seed</label>
+                            <div class="flex items-center">
+                                <input type="number" id="seed" value="-1" class="w-full px-3 py-1 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                <button id="random-seed" class="ml-2 bg-gray-200 p-1 rounded-md" title="Random Seed">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generate button -->
+                <div class="text-center">
+                    <button id="generate-btn" class="bg-purple-600 text-white py-3 px-6 rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 w-full md:w-auto">
+                        <span id="generate-text">Generate Image</span>
+                        <span id="generating-text" class="hidden">Generating... <span class="animate-pulse">⚡</span></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right column: Results -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-3">Generated Image</h2>
+                
+                <!-- Result container -->
+                <div id="result-container" class="flex flex-col items-center justify-center min-h-[300px] border-2 border-dashed border-gray-300 rounded-md p-4">
+                    <p id="initial-message" class="text-gray-500">Your generated image will appear here</p>
+                    <img id="result-image" class="max-w-full max-h-[512px] hidden">
+                    <div id="error-message" class="text-red-500 hidden"></div>
+                </div>
+
+                <!-- Image actions -->
+                <div id="image-actions" class="mt-4 flex flex-wrap gap-2 justify-center hidden">
+                    <button id="download-btn" class="bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700">
+                        <span class="flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            Download
+                        </span>
+                    </button>
+                    <button id="use-as-input-btn" class="bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700">
+                        <span class="flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                            Use as Input
+                        </span>
+                    </button>
+                    <button id="view-info-btn" class="bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700">
+                        <span class="flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            View Info
+                        </span>
+                    </button>
+                </div>
+
+                <!-- Image metadata -->
+                <div id="image-metadata" class="mt-4 p-4 bg-gray-100 rounded-md hidden">
+                    <h3 class="font-medium mb-2">Image Information</h3>
+                    <div id="metadata-content" class="text-sm"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gallery section -->
+        <div class="mt-12">
+            <h2 class="text-2xl font-bold mb-4">Recent Generations</h2>
+            <div id="gallery" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                <!-- Gallery items will be added here dynamically -->
+                <div class="text-gray-500 col-span-full text-center py-8">Your generation history will appear here</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/static/js/script.js"></script>
+</body>
+</html>

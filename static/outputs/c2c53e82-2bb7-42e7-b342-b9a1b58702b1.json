@@ -1,0 +1,13 @@
+{
+  "id": "c2c53e82-2bb7-42e7-b342-b9a1b58702b1",
+  "prompt": "A portrait of a young woman wearing a red scarf, soft studio lighting, photorealistic",
+  "negative_prompt": "",
+  "width": 512,
+  "height": 512,
+  "steps": 30,
+  "guidance_scale": 7.5,
+  "seed": 3616890562,
+  "timestamp": "2025-09-14T12:51:07.265766",
+  "filename": "c2c53e82-2bb7-42e7-b342-b9a1b58702b1.png",
+  "user_id": null
+}
